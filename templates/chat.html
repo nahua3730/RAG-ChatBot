@@ -1,0 +1,1019 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .jp-chat-wrap {
+        max-width: 920px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    .jp-chat-card {
+        background: #ffffff;
+        border-radius: 24px;
+        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+    }
+
+    .jp-chat-top {
+        padding: 28px 32px 18px 32px;
+        border-bottom: 1px solid #eef2f7;
+        background: #ffffff;
+    }
+
+    .jp-chat-title {
+        margin: 0;
+        font-size: 2rem;
+        font-weight: 800;
+        color: #1f2937;
+    }
+
+    .jp-chat-subtitle {
+        margin: 8px 0 0 0;
+        font-size: 1rem;
+        color: #6b7280;
+    }
+
+    .jp-chat-body {
+        background: #f8fafc;
+        padding: 24px;
+        min-height: 460px;
+        max-height: 520px;
+        overflow-y: auto;
+    }
+
+    .jp-empty-state {
+        max-width: 620px;
+        margin: 40px auto;
+        text-align: center;
+    }
+
+    .jp-empty-icon {
+        font-size: 2rem;
+        margin-bottom: 12px;
+    }
+
+    .jp-empty-title {
+        margin: 0 0 10px 0;
+        font-size: 1.8rem;
+        font-weight: 800;
+        color: #1f2937;
+    }
+
+    .jp-empty-text {
+        margin: 0 0 22px 0;
+        color: #6b7280;
+        font-size: 1rem;
+    }
+
+    .jp-suggestion-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 18px;
+    }
+
+    .jp-suggestion {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 14px 16px;
+        text-align: left;
+        font-size: 0.95rem;
+        color: #374151;
+    }
+
+    .jp-message-row {
+        display: flex;
+        margin-bottom: 18px;
+        animation: jpMessageIn 0.22s ease-out;
+    }
+
+    .jp-message-row.user {
+        justify-content: flex-end;
+    }
+
+    .jp-message-row.bot {
+        justify-content: flex-start;
+    }
+
+    .jp-message-bubble {
+        max-width: 72%;
+        padding: 14px 16px;
+        border-radius: 18px;
+        line-height: 1.5;
+        font-size: 0.98rem;
+        word-break: break-word;
+    }
+
+    @keyframes jpMessageIn {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .jp-message-row.user .jp-message-bubble {
+        background: #1e3a8a;
+        color: white;
+        border-bottom-right-radius: 6px;
+    }
+
+    .jp-message-row.bot .jp-message-bubble {
+        background: #ffffff;
+        color: #1f2937;
+        border: 1px solid #e5e7eb;
+        border-bottom-left-radius: 6px;
+    }
+
+    .jp-message-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        margin-bottom: 6px;
+        opacity: 0.85;
+    }
+
+    .jp-chat-bottom {
+        padding: 18px 20px 20px 20px;
+        background: #ffffff;
+        border-top: 1px solid #eef2f7;
+    }
+
+    .jp-input-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+    }
+
+    .jp-input-row input[type="text"] {
+        flex: 1;
+        border: 1px solid #d1d5db;
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 1rem;
+        outline: none;
+        background: #ffffff;
+    }
+
+    .jp-input-row input[type="text"]:focus {
+        border-color: #1e3a8a;
+        box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+    }
+
+    .jp-send-btn,
+    .jp-clear-btn {
+        border: none;
+        border-radius: 14px;
+        padding: 12px 18px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .jp-send-btn {
+        background: #1e3a8a;
+        color: #ffffff;
+    }
+
+    .jp-send-btn:hover {
+        background: #173074;
+    }
+
+    .jp-send-btn:disabled,
+    .jp-clear-btn:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+
+    .jp-clear-row {
+        margin-top: 10px;
+    }
+
+    .jp-clear-btn {
+        background: #eef2ff;
+        color: #1e3a8a;
+    }
+
+    .jp-clear-btn:hover {
+        background: #e0e7ff;
+    }
+
+    .jp-chat-status {
+        margin-top: 10px;
+        color: #6b7280;
+        font-size: 0.9rem;
+        min-height: 1.2rem;
+    }
+
+    .jp-typing-row {
+        justify-content: flex-start;
+    }
+
+    .jp-typing-bubble {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 56px;
+    }
+
+    .jp-typing-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .jp-typing-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #6b7280;
+        animation: jpTypingBounce 1s infinite ease-in-out;
+    }
+
+    .jp-typing-dot:nth-child(2) {
+        animation-delay: 0.14s;
+    }
+
+    .jp-typing-dot:nth-child(3) {
+        animation-delay: 0.28s;
+    }
+
+    .jp-sources {
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .jp-sources summary {
+        list-style: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        color: #1e3a8a;
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .jp-sources summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .jp-sources summary::before {
+        content: "+";
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .jp-sources[open] summary::before {
+        content: "-";
+    }
+
+    .jp-source-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0 0 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .jp-source-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #eef3ff;
+        color: #1e3a8a;
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    @keyframes jpTypingBounce {
+        0%, 80%, 100% {
+            transform: translateY(0);
+            opacity: 0.45;
+        }
+        40% {
+            transform: translateY(-5px);
+            opacity: 1;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .jp-chat-wrap {
+            margin: 24px auto;
+            padding: 0 12px;
+        }
+
+        .jp-chat-top {
+            padding: 22px 20px 16px 20px;
+        }
+
+        .jp-chat-body {
+            padding: 16px;
+            min-height: 400px;
+        }
+
+        .jp-message-bubble {
+            max-width: 88%;
+        }
+
+        .jp-suggestion-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .jp-input-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .jp-send-btn {
+            width: 100%;
+        }
+    }
+
+        .jp-mode-switcher {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+    }
+
+    .jp-mode-btn {
+        border: 1px solid #d1d5db;
+        background: #ffffff;
+        color: #1f2937;
+        border-radius: 999px;
+        padding: 10px 14px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .jp-mode-btn:hover {
+        border-color: #1e3a8a;
+        color: #1e3a8a;
+    }
+
+    .jp-mode-btn-active {
+        background: #1e3a8a;
+        color: #ffffff;
+        border-color: #1e3a8a;
+    }
+
+    .jp-form-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .jp-form-stack input[type="text"],
+    .jp-form-stack textarea {
+        width: 100%;
+        border: 1px solid #d1d5db;
+        border-radius: 14px;
+        padding: 14px 16px;
+        font-size: 1rem;
+        outline: none;
+        background: #ffffff;
+        resize: vertical;
+        font-family: inherit;
+    }
+
+    .jp-form-stack input[type="text"]:focus,
+    .jp-form-stack textarea:focus {
+        border-color: #1e3a8a;
+        box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12);
+    }
+
+    .jp-markdown {
+    line-height: 1.65;
+    font-size: 0.97rem;
+    }
+
+    .jp-markdown h1,
+    .jp-markdown h2,
+    .jp-markdown h3,
+    .jp-markdown h4 {
+        margin-top: 14px;
+        margin-bottom: 8px;
+        color: #111827;
+        line-height: 1.3;
+    }
+
+    .jp-markdown h1 {
+        font-size: 1.15rem;
+    }
+
+    .jp-markdown h2 {
+        font-size: 1.05rem;
+    }
+
+    .jp-markdown h3,
+    .jp-markdown h4 {
+        font-size: 0.98rem;
+    }
+
+    .jp-markdown p {
+        margin: 8px 0;
+    }
+
+    .jp-markdown ul,
+    .jp-markdown ol {
+        margin: 8px 0 10px 20px;
+        padding-left: 8px;
+    }
+
+    .jp-markdown li {
+        margin-bottom: 6px;
+    }
+
+    .jp-markdown strong {
+        color: #111827;
+    }
+
+    .jp-markdown hr {
+        margin: 14px 0;
+        border: none;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .jp-message-row.bot .jp-markdown h1,
+    .jp-message-row.bot .jp-markdown h2,
+    .jp-message-row.bot .jp-markdown h3,
+    .jp-message-row.bot .jp-markdown h4 {
+        color: #1f2937;
+    }
+</style>
+
+<div class="jp-chat-wrap">
+    <div class="jp-chat-card">
+        <div class="jp-chat-top">
+            <h1 class="jp-chat-title">JobPrepChatbot</h1>
+            <p class="jp-chat-subtitle">
+                Your job prep assistant for resumes, cover letters, interviews, and more.
+            </p>
+        </div>
+
+        <div class="jp-chat-body" id="jp-chat-body">
+            {% if chat_history %}
+                {% for chat in chat_history %}
+                    <div class="jp-message-row user">
+                        <div class="jp-message-bubble">
+                            <div class="jp-message-label">You</div>
+                            <div>{{ chat.user }}</div>
+                        </div>
+                    </div>
+
+                    <div class="jp-message-row bot">
+                        <div class="jp-message-bubble">
+                            <div class="jp-message-label">JobPrepChatbot</div>
+                            {% load markdownify %}
+                            <div class="jp-markdown">{{ chat.bot|markdownify }}</div>
+                            
+                            {% if chat.sources %}
+                            <details class="jp-sources">
+                                <summary>{{ chat.sources|length }} source{{ chat.sources|length|pluralize }}</summary>
+                                <ul class="jp-source-list">
+                                    {% for source in chat.sources %}
+                                        <li class="jp-source-chip">{{ source }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </details>
+                            {% endif %}
+                        </div>
+                    </div>                {% endfor %}
+            {% else %}
+            <div class="jp-empty-state">
+                <div class="jp-empty-icon">💼</div>
+
+                <div class="jp-topic-tags">
+                    <span class="jp-tag">Resume Help</span>
+                    <span class="jp-tag">Cover Letters</span>
+                    <span class="jp-tag">Interview Prep</span>
+                    <span class="jp-tag">Internships</span>
+                </div>
+
+                <h2 class="jp-empty-title">Let’s get you career-ready</h2>
+                <p class="jp-empty-text">
+                    Ask anything about resumes, cover letters, interviews, internships, or general job prep.
+                </p>
+
+                <div class="jp-suggestion-grid">
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I improve my resume bullets?">
+                        How do I improve my resume bullets?
+                    </button>
+
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I start a cover letter?">
+                        How do I start a cover letter?
+                    </button>
+
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I prepare for a technical interview?">
+                        How do I prepare for a technical interview?
+                    </button>
+
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I get an internship?">
+                        How do I get an internship?
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="jp-chat-bottom">
+            <form method="POST" id="jp-chat-form">
+                {% csrf_token %}
+
+                <div class="jp-mode-switcher">
+                    <button type="button" class="jp-mode-btn jp-mode-btn-active" data-mode="chat">General Chat</button>
+                    <button type="button" class="jp-mode-btn" data-mode="resume_feedback">Resume Feedback</button>
+                    <button type="button" class="jp-mode-btn" data-mode="cover_letter">Cover Letter Draft</button>
+                </div>
+
+                <input type="hidden" name="mode" id="jp-mode-input" value="chat">
+
+                <div id="jp-chat-mode-fields">
+                    <div class="jp-input-row">
+                        <input type="text" name="message" id="jp-chat-input" placeholder="Ask a question...">
+                        <button type="submit" class="jp-send-btn" id="jp-send-btn">Send</button>
+                    </div>
+                </div>
+
+                <div id="jp-resume-feedback-fields" style="display: none;">
+                    <div class="jp-form-stack">
+                        <input type="text" name="target_role" id="jp-target-role-input" placeholder="Optional target role, e.g. Software Engineering Intern">
+                        <textarea name="resume_text" id="jp-resume-input" rows="10" placeholder="Paste your resume here..."></textarea>
+                        <button type="submit" class="jp-send-btn" id="jp-resume-feedback-btn">Get Resume Feedback</button>
+                    </div>
+                </div>
+
+                <div id="jp-cover-letter-fields" style="display: none;">
+                    <div class="jp-form-stack">
+                        <textarea name="resume_text_cover" id="jp-resume-cover-input" rows="8" placeholder="Paste your resume here..."></textarea>
+                        <textarea name="job_description" id="jp-job-description-input" rows="8" placeholder="Paste the job description here..."></textarea>
+                        <button type="submit" class="jp-send-btn" id="jp-cover-letter-btn">Generate Cover Letter</button>
+                    </div>
+                </div>
+            </form>
+
+            <form method="POST" class="jp-clear-row" id="jp-clear-form">
+                {% csrf_token %}
+                <button type="submit" name="clear_chat" value="1" class="jp-clear-btn" id="jp-clear-btn">Clear Chat</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chatBody = document.getElementById("jp-chat-body");
+    const chatInput = document.getElementById("jp-chat-input");
+    const chatForm = document.getElementById("jp-chat-form");
+    const clearForm = document.getElementById("jp-clear-form");
+    const sendButton = document.getElementById("jp-send-btn");
+    const clearButton = document.getElementById("jp-clear-btn");
+
+    const modeButtons = document.querySelectorAll(".jp-mode-btn");
+    const modeInput = document.getElementById("jp-mode-input");
+
+    const chatModeFields = document.getElementById("jp-chat-mode-fields");
+    const resumeFeedbackFields = document.getElementById("jp-resume-feedback-fields");
+    const coverLetterFields = document.getElementById("jp-cover-letter-fields");
+
+    const targetRoleInput = document.getElementById("jp-target-role-input");
+    const resumeInput = document.getElementById("jp-resume-input");
+    const resumeCoverInput = document.getElementById("jp-resume-cover-input");
+    const jobDescriptionInput = document.getElementById("jp-job-description-input");
+
+    const csrfToken = document.querySelector("#jp-chat-form input[name='csrfmiddlewaretoken']")?.value;
+    const typingIndicatorId = "jp-typing-indicator";
+    let activeStreamBotContent = null;
+
+    function scrollChatToBottom() {
+        if (chatBody) {
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+    }
+
+    function escapeHtml(value) {
+        return value
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#39;");
+    }
+
+    function renderSources(sources) {
+        if (!sources || !sources.length) {
+            return "";
+        }
+
+        const sourceItems = sources.map((source) => `<li class="jp-source-chip">${escapeHtml(source)}</li>`).join("");
+        return `
+            <details class="jp-sources">
+                <summary>${sources.length} source${sources.length === 1 ? "" : "s"}</summary>
+                <ul class="jp-source-list">
+                    ${sourceItems}
+                </ul>
+            </details>
+        `;
+    }
+
+    function renderChatMessage(chat) {
+        return `
+            <div class="jp-message-row user">
+                <div class="jp-message-bubble">
+                    <div class="jp-message-label">You</div>
+                    <div>${escapeHtml(chat.user)}</div>
+                </div>
+            </div>
+            <div class="jp-message-row bot">
+                <div class="jp-message-bubble">
+                    <div class="jp-message-label">JobPrepChatbot</div>
+                    <div style="white-space: pre-wrap;">${escapeHtml(chat.bot)}</div>
+                    ${renderSources(chat.sources)}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderEmptyState() {
+        return `
+            <div class="jp-empty-state">
+                <div class="jp-empty-icon">💼</div>
+                <div class="jp-topic-tags">
+                    <span class="jp-tag">Resume Help</span>
+                    <span class="jp-tag">Cover Letters</span>
+                    <span class="jp-tag">Interview Prep</span>
+                    <span class="jp-tag">Internships</span>
+                </div>
+                <h2 class="jp-empty-title">Let’s get you career-ready</h2>
+                <p class="jp-empty-text">
+                    Ask anything about resumes, cover letters, interviews, internships, or general job prep.
+                </p>
+                <div class="jp-suggestion-grid">
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I improve my resume bullets?">How do I improve my resume bullets?</button>
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I start a cover letter?">How do I start a cover letter?</button>
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I prepare for a technical interview?">How do I prepare for a technical interview?</button>
+                    <button type="button" class="jp-suggestion-btn" data-question="How do I get an internship?">How do I get an internship?</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function bindSuggestionButtons() {
+        document.querySelectorAll(".jp-suggestion-btn").forEach((button) => {
+            button.addEventListener("click", () => {
+                const question = button.getAttribute("data-question");
+                if (chatInput) {
+                    chatInput.value = question;
+                    chatInput.focus();
+                }
+            });
+        });
+    }
+
+    function renderTypingIndicator() {
+        return `
+            <div class="jp-message-row bot jp-typing-row" id="${typingIndicatorId}">
+                <div class="jp-message-bubble jp-typing-bubble">
+                    <div class="jp-message-label">JobPrepChatbot</div>
+                    <div class="jp-typing-dots" aria-label="JobPrepChatbot is typing">
+                        <span class="jp-typing-dot"></span>
+                        <span class="jp-typing-dot"></span>
+                        <span class="jp-typing-dot"></span>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function showTypingIndicator() {
+        if (!chatBody || document.getElementById(typingIndicatorId)) {
+            return;
+        }
+        const emptyState = chatBody.querySelector(".jp-empty-state");
+        if (emptyState) {
+            emptyState.remove();
+        }
+        chatBody.insertAdjacentHTML("beforeend", renderTypingIndicator());
+        scrollChatToBottom();
+    }
+
+    function hideTypingIndicator() {
+        document.getElementById(typingIndicatorId)?.remove();
+    }
+
+    function appendUserMessage(message) {
+        if (!chatBody) {
+            return;
+        }
+        const emptyState = chatBody.querySelector(".jp-empty-state");
+        if (emptyState) {
+            emptyState.remove();
+        }
+        chatBody.insertAdjacentHTML(
+            "beforeend",
+            `
+                <div class="jp-message-row user">
+                    <div class="jp-message-bubble">
+                        <div class="jp-message-label">You</div>
+                        <div>${escapeHtml(message)}</div>
+                    </div>
+                </div>
+            `,
+        );
+        scrollChatToBottom();
+    }
+
+    function appendBotMessage(chat) {
+        if (!chatBody) {
+            return;
+        }
+            const botContent = chat.bot_html || `<div class="jp-markdown" style="white-space: pre-wrap;">${escapeHtml(chat.bot || "")}</div>`;        chatBody.insertAdjacentHTML(
+            "beforeend",
+            `
+                <div class="jp-message-row bot">
+                    <div class="jp-message-bubble">
+                        <div class="jp-message-label">JobPrepChatbot</div>
+                        <div class="jp-markdown">${botContent}</div>
+                        ${renderSources(chat.sources)}
+                    </div>
+                </div>
+            `,
+        );
+        scrollChatToBottom();
+    }
+
+    function createStreamingBotMessage() {
+        if (!chatBody) {
+            return null;
+        }
+        const container = document.createElement("div");
+        container.className = "jp-message-row bot";
+        container.innerHTML = `
+            <div class="jp-message-bubble">
+                <div class="jp-message-label">JobPrepChatbot</div>
+                <div class="jp-streaming-content" style="white-space: pre-wrap;"></div>
+            </div>
+        `;
+        chatBody.appendChild(container);
+        scrollChatToBottom();
+        return container.querySelector(".jp-streaming-content");
+    }
+
+    function setPendingState(isPending) {
+        if (sendButton) {
+            sendButton.disabled = isPending;
+            sendButton.textContent = isPending ? "Sending..." : "Send";
+        }
+        if (clearButton) {
+            clearButton.disabled = isPending;
+        }
+    }
+
+    function setMode(mode) {
+    if (!modeInput) {
+        return;
+    }
+
+    modeInput.value = mode;
+
+    modeButtons.forEach((button) => {
+        const isActive = button.getAttribute("data-mode") === mode;
+        button.classList.toggle("jp-mode-btn-active", isActive);
+    });
+
+    if (chatModeFields) {
+        chatModeFields.style.display = mode === "chat" ? "block" : "none";
+    }
+
+    if (resumeFeedbackFields) {
+        resumeFeedbackFields.style.display = mode === "resume_feedback" ? "block" : "none";
+    }
+
+    if (coverLetterFields) {
+        coverLetterFields.style.display = mode === "cover_letter" ? "block" : "none";
+    }
+
+    if (mode === "chat" && chatInput) {
+        chatInput.focus();
+    }
+
+    if (mode === "resume_feedback" && resumeInput) {
+        resumeInput.focus();
+    }
+
+    if (mode === "cover_letter" && resumeCoverInput) {
+        resumeCoverInput.focus();
+    }
+}
+
+    scrollChatToBottom();
+
+    bindSuggestionButtons();
+
+        modeButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const selectedMode = button.getAttribute("data-mode");
+            setMode(selectedMode);
+        });
+    });
+
+setMode("chat");
+
+    if (chatForm) {
+        chatForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const selectedMode = modeInput?.value || "chat";
+            const message = chatInput?.value.trim() || "";
+            const targetRole = targetRoleInput?.value.trim() || "";
+            const resumeText = resumeInput?.value.trim() || "";
+            const resumeTextCover = resumeCoverInput?.value.trim() || "";
+            const jobDescription = jobDescriptionInput?.value.trim() || "";
+
+            let displayMessage = "";
+
+            if (selectedMode === "chat") {
+                if (!message) {
+                    return;
+                }
+                displayMessage = message;
+            }
+
+            if (selectedMode === "resume_feedback") {
+                if (!resumeText) {
+                    return;
+                }
+                displayMessage = "Please review my resume";
+                if (targetRole) {
+                    displayMessage += ` for: ${targetRole}`;
+                }
+            }
+
+            if (selectedMode === "cover_letter") {
+                if (!resumeTextCover || !jobDescription) {
+                    return;
+                }
+                displayMessage = "Please generate a tailored cover letter draft";
+            }
+
+            appendUserMessage(displayMessage);
+
+            if (selectedMode === "chat" && chatInput) {
+                chatInput.value = "";
+            }
+            setPendingState(true);
+            showTypingIndicator();
+
+            try {
+                const response = await fetch("{% url 'chat' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken || "",
+                        "X-Chat-Stream": selectedMode === "chat" ? "true" : "false",
+                    },
+                    body: new URLSearchParams({
+                        mode: selectedMode,
+                        message,
+                        target_role: targetRole,
+                        resume_text: resumeText,
+                        resume_text_cover: resumeTextCover,
+                        job_description: jobDescription,
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error("Something went wrong.");
+                }
+
+                hideTypingIndicator();
+
+                if (selectedMode === "chat") {
+                    activeStreamBotContent = createStreamingBotMessage();
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffer = "";
+                    let streamedText = "";
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) {
+                            break;
+                        }
+
+                        buffer += decoder.decode(value, { stream: true });
+                        const lines = buffer.split("\n");
+                        buffer = lines.pop() || "";
+
+                        for (const line of lines) {
+                            if (!line.trim()) {
+                                continue;
+                            }
+
+                            const eventData = JSON.parse(line);
+
+                            if (eventData.type === "token") {
+                                streamedText += eventData.text || "";
+                                if (activeStreamBotContent) {
+                                    activeStreamBotContent.textContent = streamedText;
+                                }
+                                scrollChatToBottom();
+                            }
+
+                            if (eventData.type === "done" || eventData.type === "error") {
+                                if (activeStreamBotContent) {
+                                    const bubble = activeStreamBotContent.closest(".jp-message-bubble");
+                                    if (bubble) {
+                                        bubble.innerHTML = `
+                                            <div class="jp-message-label">JobPrepChatbot</div>
+                                            <div class="jp-markdown">${eventData.bot_html || `<div style="white-space: pre-wrap;">${escapeHtml(eventData.answer || streamedText)}</div>`}</div>
+                                            ${renderSources(eventData.sources || [])}
+                                        `;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    activeStreamBotContent = null;
+                    setPendingState(false);
+                } else {
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.error || "Something went wrong.");
+                    }
+
+                    appendBotMessage({
+                        bot: data.chat?.bot || "Something went wrong.",
+                        bot_html: data.bot_html,
+                        sources: data.chat?.sources || [],
+                    });
+
+                    setPendingState(false);
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                if (activeStreamBotContent) {
+                    activeStreamBotContent.closest(".jp-message-row")?.remove();
+                    activeStreamBotContent = null;
+                }
+                appendBotMessage({
+                    bot: error.message || "Something went wrong.",
+                    sources: [],
+                });
+                setPendingState(false);
+            }
+        });
+    }
+
+    if (clearForm) {
+        clearForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            setPendingState(true);
+            hideTypingIndicator();
+
+            try {
+                const response = await fetch("{% url 'chat' %}", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": csrfToken || "",
+                    },
+                    body: new URLSearchParams({ clear_chat: "1" }),
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Could not clear chat.");
+                }
+
+                chatBody.innerHTML = renderEmptyState();
+                bindSuggestionButtons();
+                if (chatInput) {
+                    chatInput.value = "";
+                }
+                scrollChatToBottom();
+                setPendingState(false);
+            } catch (error) {
+                setPendingState(false);
+            }
+        });
+    }
+</script>
+{% endblock %}

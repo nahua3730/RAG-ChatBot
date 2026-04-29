@@ -1,0 +1,10 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+db.sqlite3
+chroma_db/
+model_cache/
+.env
+.DS_Store
+staticfiles/
